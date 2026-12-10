@@ -7,15 +7,19 @@ afterEach(() => {
 })
 
 describe('getCurrentSeason', () => {
-  it.each([
-    { date: new Date(2026, 10, 30, 23, 59, 59, 999), season: MediaSeason.FALL, year: 2026 },
-    { date: new Date(2026, 11, 1), season: MediaSeason.WINTER, year: 2027 },
-    { date: new Date(2026, 11, 31, 23, 59, 59, 999), season: MediaSeason.WINTER, year: 2027 },
-    { date: new Date(2027, 0, 1), season: MediaSeason.WINTER, year: 2027 }
-  ])('returns $season $year on $date', ({ date, season, year }) => {
+  it.each([2026, 2027, 2028, 2035])('rolls from Fall %i into the following winter', (year) => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(date)
 
-    expect(getCurrentSeason()).toEqual({ season, year })
+    const cases = [
+      [new Date(year, 10, 30, 23, 59, 59, 999), MediaSeason.FALL, year],
+      [new Date(year, 11, 1), MediaSeason.WINTER, year + 1],
+      [new Date(year, 11, 31, 23, 59, 59, 999), MediaSeason.WINTER, year + 1],
+      [new Date(year + 1, 0, 1), MediaSeason.WINTER, year + 1]
+    ] as const
+
+    for (const [date, season, seasonYear] of cases) {
+      vi.setSystemTime(date)
+      expect(getCurrentSeason(), date.toString()).toEqual({ season, year: seasonYear })
+    }
   })
 })
