@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAnimeStore } from './anime'
 import { getAnimeDetails, getAnimeList } from '@/utils/api/anime.api'
@@ -7,8 +7,7 @@ import { MediaSeason, MediaSort, MediaType, type Media, type Page } from '@/util
 vi.mock('@/utils/api/anime.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/api/anime.api')>()),
   getAnimeDetails: vi.fn(),
-  getAnimeList: vi.fn(),
-  getCurrentSeason: () => ({ season: MediaSeason.FALL, year: 2026 })
+  getAnimeList: vi.fn()
 }))
 
 const createAnime = (id: number): Media => ({
@@ -55,9 +54,15 @@ const mockedGetAnimeDetails = vi.mocked(getAnimeDetails)
 const mockedGetAnimeList = vi.mocked(getAnimeList)
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 15, 12))
   setActivePinia(createPinia())
   mockedGetAnimeDetails.mockReset()
   mockedGetAnimeList.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('anime detail cache', () => {
@@ -113,6 +118,26 @@ describe('anime detail cache', () => {
 })
 
 describe('anime list season filtering', () => {
+  it('uses the next year for Winter and the current year for Fall in December', async () => {
+    vi.setSystemTime(new Date(2026, 11, 11, 12))
+    const store = useAnimeStore()
+    mockedGetAnimeList.mockResolvedValue(createPage(createAnime(10)))
+
+    await store.loadInitialData()
+    expect(store.selectedSeason).toBe(MediaSeason.WINTER)
+
+    await store.setSeason(MediaSeason.FALL)
+
+    const requestedSeasons = mockedGetAnimeList.mock.calls.map(([params]) => [
+      params?.season,
+      params?.seasonYear
+    ])
+    expect(requestedSeasons).toStrictEqual([
+      [MediaSeason.WINTER, 2027],
+      [MediaSeason.FALL, 2026]
+    ])
+  })
+
   it('enables pagination only after the first page reports more results', async () => {
     const store = useAnimeStore()
     const firstPage = createPage(createAnime(9))

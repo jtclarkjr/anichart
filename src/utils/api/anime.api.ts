@@ -156,7 +156,8 @@ export const getCurrentSeason = (): { season: MediaSeason; year: number } => {
     season = MediaSeason.FALL
   }
 
-  return { season, year }
+  // AniList includes December releases in the following year's winter season.
+  return { season, year: month === 12 ? year + 1 : year }
 }
 
 /**

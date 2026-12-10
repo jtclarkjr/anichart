@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Select } from '@jtclarkjr/component-library-vue'
 import type { ConcreteComponent } from 'vue'
 import SearchFilters from '../search/SearchFilters.vue'
@@ -16,6 +16,28 @@ const createProps = (searchQuery: string) => ({
 })
 
 describe('SearchFilters', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows Winter 2027 and the surrounding season years in December 2026', () => {
+    vi.setSystemTime(new Date(2026, 11, 11, 12))
+    const wrapper = mount(SearchFilters, {
+      props: { ...createProps(''), selectedSeason: MediaSeason.WINTER }
+    })
+    const [, seasonSelect] = wrapper.findAllComponents(ConcreteSelect)
+
+    expect(seasonSelect?.get('[role="combobox"]').text()).toContain('Winter 2027')
+    expect(seasonSelect?.props()).toMatchObject({
+      options: [
+        { value: MediaSeason.SPRING, label: 'Spring 2027' },
+        { value: MediaSeason.SUMMER, label: 'Summer 2026' },
+        { value: MediaSeason.FALL, label: 'Fall 2026' },
+        { value: MediaSeason.WINTER, label: 'Winter 2027' }
+      ]
+    })
+  })
+
   it('shows the clear button only when the search input is filled', async () => {
     const wrapper = mount(SearchFilters, { props: createProps('') })
 
